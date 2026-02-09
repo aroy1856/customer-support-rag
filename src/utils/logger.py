@@ -66,8 +66,8 @@ class InteractionLogger:
             "retrieved_chunks": [
                 {
                     "content": chunk.get("content", ""),
-                    "source": chunk.get("source", ""),
-                    "score": chunk.get("score", 0.0)
+                    "source": chunk.get("metadata", {}).get("source", "") if "metadata" in chunk else chunk.get("source", ""),
+                    "score": chunk.get("distance", chunk.get("score", 0.0))
                 }
                 for chunk in retrieved_chunks
             ],

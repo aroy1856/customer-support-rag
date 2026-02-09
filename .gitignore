@@ -21,6 +21,7 @@ wheels/
 *.egg
 chroma_db/
 logs/*.log
+logs/*.jsonl
 .vscode/
 .idea/
 *.swp

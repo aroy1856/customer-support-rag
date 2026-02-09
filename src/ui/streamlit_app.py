@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.generation.answer_generator import AnswerGenerator
 from src.utils.config import Config
+from src.utils.logger import interaction_logger
 
 # Page configuration
 st.set_page_config(
@@ -76,6 +77,22 @@ def initialize_answer_generator():
         return None
 
 
+@st.cache_data(show_spinner=False)
+def generate_answer_cached(_answer_gen, query, top_k, include_sources):
+    """
+    Generate answer with caching.
+    _answer_gen is prefixed with _ to prevent hashing of the unhashable AnswerGenerator object.
+    We disable internal logging here to prevent side effects in cached function,
+    and handle logging manually in the main loop.
+    """
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=include_sources,
+        log_interaction=False
+    )
+
+
 def main():
     """Main Streamlit application."""
     
@@ -117,6 +134,7 @@ def main():
                         st.info("Please refresh the page to use the new vector store.")
                         # Clear cache to force reload
                         st.cache_resource.clear()
+                        st.cache_data.clear()
                     except Exception as e:
                         st.error(f"❌ Error rebuilding vector store: {e}")
         
@@ -216,11 +234,20 @@ def main():
     if submit_button and query.strip():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
-                # Generate answer
-                result = answer_gen.generate_answer(
+                # Generate answer (cached)
+                result = generate_answer_cached(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
+                )
+
+                # Manually log interaction (since we disabled it in cached function)
+                interaction_logger.log_interaction(
+                    query=query,
+                    retrieved_chunks=result['retrieved_chunks'],
+                    generated_response=result['answer'],
+                    metadata={'model': answer_gen.llm_model, 'top_k': top_k}
                 )
                 
                 # Display answer
