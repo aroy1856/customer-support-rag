@@ -9,6 +9,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.generation.answer_generator import AnswerGenerator
 from src.utils.config import Config
+from src.utils.logger import interaction_logger
+from src.ui.caching import get_cached_answer
 
 # Page configuration
 st.set_page_config(
@@ -217,10 +219,19 @@ def main():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
                 # Generate answer
-                result = answer_gen.generate_answer(
+                result = get_cached_answer(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
+                )
+
+                # Log interaction explicitly
+                interaction_logger.log_interaction(
+                    query=query,
+                    retrieved_chunks=result['retrieved_chunks'],
+                    generated_response=result['answer'],
+                    metadata={'model': answer_gen.llm_model, 'top_k': top_k}
                 )
                 
                 # Display answer
