@@ -27,3 +27,8 @@ logs/*.log
 *.swo
 *~
 .DS_Store
+
+# Coverage
+.coverage
+htmlcov/
+.pytest_cache/
