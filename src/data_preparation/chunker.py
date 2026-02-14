@@ -26,8 +26,8 @@ class DocumentChunker:
             chunk_overlap: Number of tokens to overlap between chunks (default from Config)
             encoding_name: Name of the tiktoken encoding to use
         """
-        self.chunk_size = chunk_size or Config.CHUNK_SIZE
-        self.chunk_overlap = chunk_overlap or Config.CHUNK_OVERLAP
+        self.chunk_size = chunk_size if chunk_size is not None else Config.CHUNK_SIZE
+        self.chunk_overlap = chunk_overlap if chunk_overlap is not None else Config.CHUNK_OVERLAP
         self.encoding_name = encoding_name
         
         # Initialize tiktoken encoder
@@ -78,6 +78,7 @@ class DocumentChunker:
         initial_chunks = self.text_splitter.split_text(text)
         
         # Refine chunks to meet token requirements
+        # Store tuples of (text, token_count) to avoid re-tokenizing later
         refined_chunks = []
         for i, chunk_text in enumerate(initial_chunks):
             token_count = self.count_tokens(chunk_text)
@@ -94,23 +95,26 @@ class DocumentChunker:
                         current_chunk = test_chunk
                     else:
                         if current_chunk:
-                            refined_chunks.append(current_chunk.strip())
+                            # Strip and calculate exact token count for the final chunk
+                            final_chunk = current_chunk.strip()
+                            refined_chunks.append((final_chunk, self.count_tokens(final_chunk)))
                         current_chunk = sentence + ". "
                 
                 if current_chunk:
-                    refined_chunks.append(current_chunk.strip())
+                    final_chunk = current_chunk.strip()
+                    refined_chunks.append((final_chunk, self.count_tokens(final_chunk)))
             else:
-                refined_chunks.append(chunk_text)
+                refined_chunks.append((chunk_text, token_count))
         
         # Create chunk dictionaries with metadata
         chunks = []
-        for i, chunk_text in enumerate(refined_chunks):
+        for i, (chunk_text, token_count) in enumerate(refined_chunks):
             chunk_dict = {
                 'content': chunk_text,
                 'metadata': {
                     'source': source,
                     'chunk_id': i,
-                    'token_count': self.count_tokens(chunk_text),
+                    'token_count': token_count,
                     'char_count': len(chunk_text)
                 }
             }
