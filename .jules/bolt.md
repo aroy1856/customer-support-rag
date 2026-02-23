@@ -1,0 +1,3 @@
+## 2025-02-12 - Streamlit Caching
+**Learning:** Streamlit's `st.cache_data` is useful for caching functions that return serializable data, such as strings or dictionaries, especially when the function involves expensive computations or API calls. When caching functions that depend on complex objects like database connections or LLM wrappers, pass them as arguments prefixed with `_` to prevent Streamlit from hashing them, relying instead on other arguments as cache keys. Also, ensure cache invalidation (e.g., `st.cache_data.clear()`) is triggered when underlying data changes.
+**Action:** Apply `st.cache_data` for expensive, stateless data transformations and API calls in Streamlit apps, ensuring proper cache keys and invalidation logic.
