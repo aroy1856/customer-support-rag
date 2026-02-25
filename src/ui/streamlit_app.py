@@ -76,6 +76,19 @@ def initialize_answer_generator():
         return None
 
 
+@st.cache_data(show_spinner=False)
+def generate_answer_cached(_answer_gen, query, top_k, include_sources):
+    """Generate answer with caching to improve performance on repeated queries.
+
+    Using _answer_gen prevents Streamlit from hashing the AnswerGenerator instance.
+    """
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=include_sources
+    )
+
+
 def main():
     """Main Streamlit application."""
     
@@ -117,6 +130,7 @@ def main():
                         st.info("Please refresh the page to use the new vector store.")
                         # Clear cache to force reload
                         st.cache_resource.clear()
+                        st.cache_data.clear()
                     except Exception as e:
                         st.error(f"❌ Error rebuilding vector store: {e}")
         
@@ -216,8 +230,9 @@ def main():
     if submit_button and query.strip():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
-                # Generate answer
-                result = answer_gen.generate_answer(
+                # Generate answer (using cached function)
+                result = generate_answer_cached(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
