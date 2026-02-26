@@ -2,6 +2,7 @@
 
 import logging
 from typing import List, Dict, Any
+from functools import lru_cache
 from langchain_chroma import Chroma
 from langchain_openai import OpenAIEmbeddings
 
@@ -64,6 +65,7 @@ class DocumentRetriever:
                 f"Make sure the vector store has been built. Error: {e}"
             )
     
+    @lru_cache(maxsize=128)
     def retrieve(
         self,
         query: str,
