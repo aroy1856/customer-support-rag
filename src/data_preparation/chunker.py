@@ -26,8 +26,8 @@ class DocumentChunker:
             chunk_overlap: Number of tokens to overlap between chunks (default from Config)
             encoding_name: Name of the tiktoken encoding to use
         """
-        self.chunk_size = chunk_size or Config.CHUNK_SIZE
-        self.chunk_overlap = chunk_overlap or Config.CHUNK_OVERLAP
+        self.chunk_size = chunk_size if chunk_size is not None else Config.CHUNK_SIZE
+        self.chunk_overlap = chunk_overlap if chunk_overlap is not None else Config.CHUNK_OVERLAP
         self.encoding_name = encoding_name
         
         # Initialize tiktoken encoder
@@ -38,13 +38,11 @@ class DocumentChunker:
             self.encoder = tiktoken.get_encoding("cl100k_base")
         
         # Initialize text splitter
-        # Note: RecursiveCharacterTextSplitter uses characters, not tokens
-        # We'll approximate: 1 token ≈ 4 characters (rough estimate)
-        # For more accurate token-based splitting, we'll use a custom approach
-        self.text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=self.chunk_size * 4,  # Approximate character count
-            chunk_overlap=self.chunk_overlap * 4,
-            length_function=len,
+        # Use tiktoken encoder directly for accurate token-based splitting
+        self.text_splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
+            encoding_name=encoding_name,
+            chunk_size=self.chunk_size,
+            chunk_overlap=self.chunk_overlap,
             separators=["\n\n", "\n", ". ", " ", ""]
         )
         
@@ -74,52 +72,33 @@ class DocumentChunker:
         Returns:
             List of chunk dictionaries with content, metadata, and token count
         """
-        # Use LangChain's text splitter for initial splitting
+        # Use LangChain's text splitter which now handles tokenization directly
         initial_chunks = self.text_splitter.split_text(text)
-        
-        # Refine chunks to meet token requirements
-        refined_chunks = []
-        for i, chunk_text in enumerate(initial_chunks):
-            token_count = self.count_tokens(chunk_text)
-            
-            # If chunk is too large, split it further
-            if token_count > self.chunk_size * 1.2:  # 20% tolerance
-                # Split by sentences
-                sentences = chunk_text.split('. ')
-                current_chunk = ""
-                
-                for sentence in sentences:
-                    test_chunk = current_chunk + sentence + ". "
-                    if self.count_tokens(test_chunk) <= self.chunk_size:
-                        current_chunk = test_chunk
-                    else:
-                        if current_chunk:
-                            refined_chunks.append(current_chunk.strip())
-                        current_chunk = sentence + ". "
-                
-                if current_chunk:
-                    refined_chunks.append(current_chunk.strip())
-            else:
-                refined_chunks.append(chunk_text)
         
         # Create chunk dictionaries with metadata
         chunks = []
-        for i, chunk_text in enumerate(refined_chunks):
+        for i, chunk_text in enumerate(initial_chunks):
+            # Recalculate token count for metadata verification
+            # (although the splitter should have respected the limits)
+            token_count = self.count_tokens(chunk_text)
+            
             chunk_dict = {
                 'content': chunk_text,
                 'metadata': {
                     'source': source,
                     'chunk_id': i,
-                    'token_count': self.count_tokens(chunk_text),
+                    'token_count': token_count,
                     'char_count': len(chunk_text)
                 }
             }
             chunks.append(chunk_dict)
         
-        logger.info(
-            f"Created {len(chunks)} chunks from {source} "
-            f"(original: {self.count_tokens(text)} tokens)"
-        )
+        # Only calculate total tokens if logging is enabled to avoid overhead
+        if logger.isEnabledFor(logging.INFO):
+            logger.info(
+                f"Created {len(chunks)} chunks from {source} "
+                f"(original: {self.count_tokens(text)} tokens)"
+            )
         
         return chunks
     
