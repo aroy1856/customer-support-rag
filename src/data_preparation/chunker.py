@@ -78,6 +78,7 @@ class DocumentChunker:
         initial_chunks = self.text_splitter.split_text(text)
         
         # Refine chunks to meet token requirements
+        # ⚡ Bolt Optimization: Pre-calculate sentence token counts to avoid O(N^2) recount
         refined_chunks = []
         for i, chunk_text in enumerate(initial_chunks):
             token_count = self.count_tokens(chunk_text)
@@ -87,30 +88,36 @@ class DocumentChunker:
                 # Split by sentences
                 sentences = chunk_text.split('. ')
                 current_chunk = ""
+                current_tokens = 0
                 
                 for sentence in sentences:
-                    test_chunk = current_chunk + sentence + ". "
-                    if self.count_tokens(test_chunk) <= self.chunk_size:
-                        current_chunk = test_chunk
+                    sentence_segment = sentence + ". "
+                    sentence_tokens = self.count_tokens(sentence_segment)
+
+                    if current_tokens + sentence_tokens <= self.chunk_size:
+                        current_chunk += sentence_segment
+                        current_tokens += sentence_tokens
                     else:
                         if current_chunk:
-                            refined_chunks.append(current_chunk.strip())
-                        current_chunk = sentence + ". "
+                            # Recount exactly once per chunk to ensure metadata exactness
+                            refined_chunks.append((current_chunk.strip(), self.count_tokens(current_chunk.strip())))
+                        current_chunk = sentence_segment
+                        current_tokens = sentence_tokens
                 
                 if current_chunk:
-                    refined_chunks.append(current_chunk.strip())
+                    refined_chunks.append((current_chunk.strip(), self.count_tokens(current_chunk.strip())))
             else:
-                refined_chunks.append(chunk_text)
+                refined_chunks.append((chunk_text, token_count))
         
         # Create chunk dictionaries with metadata
         chunks = []
-        for i, chunk_text in enumerate(refined_chunks):
+        for i, (chunk_text, token_count) in enumerate(refined_chunks):
             chunk_dict = {
                 'content': chunk_text,
                 'metadata': {
                     'source': source,
                     'chunk_id': i,
-                    'token_count': self.count_tokens(chunk_text),
+                    'token_count': token_count,
                     'char_count': len(chunk_text)
                 }
             }
