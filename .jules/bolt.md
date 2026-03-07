@@ -1,0 +1,3 @@
+## 2026-03-07 - Pre-compiling Regex in Text Processing
+**Learning:** Implicit compilation of regexes via `re.sub(r'...', ...)` in Python adds up significantly when called iteratively on thousands of chunks or documents in a RAG ingestion pipeline. A simple benchmark in this codebase demonstrated that pre-compiling multiple regex patterns into module-level constants yields a tangible performance improvement without sacrificing readability.
+**Action:** When creating text preprocessing pipelines or chunkers that repeatedly execute the same regex operations over many documents, always extract those regex patterns and pre-compile them with `re.compile()`.
