@@ -75,6 +75,11 @@ def initialize_answer_generator():
         st.info("2. Built the vector store by running: python -m src.embeddings.build_vector_store")
         return None
 
+@st.cache_data(ttl=3600)
+def get_total_chunks(_answer_gen):
+    """Get the total number of chunks in the vector store (cached for performance)."""
+    return _answer_gen.retriever.vectorstore._collection.count()
+
 
 def main():
     """Main Streamlit application."""
@@ -117,6 +122,7 @@ def main():
                         st.info("Please refresh the page to use the new vector store.")
                         # Clear cache to force reload
                         st.cache_resource.clear()
+                        st.cache_data.clear()
                     except Exception as e:
                         st.error(f"❌ Error rebuilding vector store: {e}")
         
@@ -149,7 +155,7 @@ def main():
             answer_gen = initialize_answer_generator()
             if answer_gen:
                 # Get count from LangChain Chroma vectorstore
-                total_chunks = answer_gen.retriever.vectorstore._collection.count()
+                total_chunks = get_total_chunks(answer_gen)
                 st.success("Vector store loaded")
                 st.metric("Total document chunks", total_chunks)
                 st.metric("LLM Model", Config.LLM_MODEL)
