@@ -1,0 +1,3 @@
+## 2024-03-24 - Optimization: Avoid Redundant Embedding API Calls in Vector Store Build
+**Learning:** In Langchain's Chroma integration, passing pre-computed embeddings to `add_texts` can still result in redundant API calls if `embedding_function` is defined, because the library defaults to recalculating them. Furthermore, using `Chroma.from_documents` completely ignores any pre-computed embeddings and forces an LLM API call for every single document.
+**Action:** When a previous pipeline step has already generated embeddings, bypass Langchain's document embedding loop by interacting directly with the underlying Chroma `_collection.upsert()` method. This reduces the number of expensive API calls from O(N) to 0.

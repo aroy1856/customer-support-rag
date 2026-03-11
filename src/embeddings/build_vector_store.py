@@ -36,37 +36,53 @@ def build_vector_store():
         openai_api_key=Config.OPENAI_API_KEY
     )
     
-    # Convert chunks to LangChain Documents
-    logger.info("Converting chunks to documents...")
-    documents = []
-    for chunk in chunks:
+    # Extract data from chunks for insertion
+    logger.info("Extracting texts, metadata, and pre-computed embeddings...")
+    texts = []
+    metadatas = []
+    chunk_embeddings = []
+    ids = []
+
+    for i, chunk in enumerate(chunks):
+        texts.append(chunk['content'])
+
         # Convert metadata values to strings
         metadata = {}
         for key, value in chunk['metadata'].items():
             metadata[key] = str(value)
+        metadatas.append(metadata)
+
+        # Use pre-computed embedding from pipeline (avoids redundant OpenAI API calls)
+        # ⚡ Bolt Optimization: Uses pre-computed embeddings reducing API calls from N to 0 and speeding up build time
+        chunk_embeddings.append(chunk['embedding'])
         
-        doc = Document(
-            page_content=chunk['content'],
-            metadata=metadata
-        )
-        documents.append(doc)
+        # Ensure unique ID per chunk
+        ids.append(f"chunk_{i}")
     
-    logger.info(f"Created {len(documents)} documents")
+    logger.info(f"Extracted {len(texts)} chunks")
     
     # Create Chroma vector store
     logger.info(f"\nCreating Chroma vector store at {Config.VECTOR_STORE_PATH}...")
     
-    vectorstore = Chroma.from_documents(
-        documents=documents,
-        embedding=embeddings,
+    vectorstore = Chroma(
         collection_name=Config.COLLECTION_NAME,
-        persist_directory=str(Config.VECTOR_STORE_PATH)
+        persist_directory=str(Config.VECTOR_STORE_PATH),
+        embedding_function=embeddings
+    )
+
+    # ⚡ Bolt Optimization: Use _collection.upsert directly to bypass add_texts
+    # which calls embed_documents internally causing redundant API calls.
+    vectorstore._collection.upsert(
+        ids=ids,
+        embeddings=chunk_embeddings,
+        metadatas=metadatas,
+        documents=texts
     )
     
     logger.info(f"[OK] Vector store created successfully!")
     logger.info(f"Collection: {Config.COLLECTION_NAME}")
     logger.info(f"Location: {Config.VECTOR_STORE_PATH}")
-    logger.info(f"Total documents: {len(documents)}")
+    logger.info(f"Total documents: {len(texts)}")
     
     logger.info("\n" + "=" * 60)
     logger.info("[SUCCESS] Vector store build complete!")
