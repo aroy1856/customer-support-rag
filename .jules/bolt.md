@@ -1,0 +1,3 @@
+## 2024-05-19 - Fast tokenization with Tiktoken
+**Learning:** In applications using tiktoken extensively (like RAG systems during data chunking), `encoder.encode(text)` checks for special tokens like `<|endoftext|>` which requires expensive regex lookups.
+**Action:** When you know the input text doesn't contain intended special tokens (like when parsing raw documents), use `encoder.encode_ordinary(text)`. It operates significantly faster (up to ~3x performance improvement in benchmarks).

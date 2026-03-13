@@ -27,3 +27,5 @@ logs/*.log
 *.swo
 *~
 .DS_Store
+venv/
+.coverage
