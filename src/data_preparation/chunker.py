@@ -62,7 +62,9 @@ class DocumentChunker:
         Returns:
             Number of tokens
         """
-        return len(self.encoder.encode(text))
+        # PERFORMANCE: Use encode_ordinary instead of encode. It skips special
+        # token processing which is significantly faster for regular text.
+        return len(self.encoder.encode_ordinary(text))
     
     def chunk_text(self, text: str, source: str = "") -> List[Dict[str, Any]]:
         """Chunk a text string into smaller segments.
