@@ -1,0 +1,7 @@
+## 2026-03-15 - Redundant API Calls in Conversational RAG
+**Learning:** In a conversational RAG setup, users often ask identical queries or the testing suite repeatedly queries the same endpoints. This leads to synchronous API calls (both for embeddings and the LLM generation) that block the main thread and incur high latency.
+**Action:** Implemented caching via `@functools.lru_cache` around the core retrieval and generation logic. Next time dealing with an LLM wrapper or RAG answering generator, proactively check if responses for identical queries can be safely memoized to save roundtrips.
+
+## 2026-03-15 - Memory leaks from `lru_cache` on Instance Methods
+**Learning:** Adding `@functools.lru_cache` to a bound method in a class forces the `self` instance to be part of the cache keys. This creates a strong reference to the instance within the cache closure, creating a massive memory leak where instances are never garbage-collected until pushed out of the LRU cache limit. Furthermore, it causes `AttributeError` regressions when using introspection or bound references to the method wrapper (`self.method.cache_info()` fails). Additionally, memoizing and directly returning mutable dictionary results exposes the cache to downstream mutations.
+**Action:** When caching class instance methods, use an instance-level attribute (like `self._cache = {}`) mapped to the method arguments, rather than `@functools.lru_cache`, and ensure deep copies (`copy.deepcopy`) are returned to preserve cache integrity against mutability.
