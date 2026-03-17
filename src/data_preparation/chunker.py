@@ -88,14 +88,22 @@ class DocumentChunker:
                 sentences = chunk_text.split('. ')
                 current_chunk = ""
                 
+                # ⚡ Bolt: Track token count incrementally (O(n)) instead of
+                # re-tokenizing the entire current_chunk each iteration (O(n^2))
+                current_tokens = 0
+
                 for sentence in sentences:
-                    test_chunk = current_chunk + sentence + ". "
-                    if self.count_tokens(test_chunk) <= self.chunk_size:
-                        current_chunk = test_chunk
+                    sentence_text = sentence + ". "
+                    sentence_tokens = self.count_tokens(sentence_text)
+
+                    if current_tokens + sentence_tokens <= self.chunk_size:
+                        current_chunk += sentence_text
+                        current_tokens += sentence_tokens
                     else:
                         if current_chunk:
                             refined_chunks.append(current_chunk.strip())
-                        current_chunk = sentence + ". "
+                        current_chunk = sentence_text
+                        current_tokens = sentence_tokens
                 
                 if current_chunk:
                     refined_chunks.append(current_chunk.strip())
