@@ -5,6 +5,8 @@ import httpx
 from typing import List, Dict, Any, Optional
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.globals import set_llm_cache
+from langchain_community.cache import SQLiteCache
 
 from src.retrieval.retriever import DocumentRetriever
 from src.generation.prompt_templates import PromptTemplates
@@ -12,6 +14,12 @@ from src.utils.config import Config
 from src.utils.logger import interaction_logger
 
 logger = logging.getLogger(__name__)
+
+# ⚡ Bolt: Initialize LangChain's SQLiteCache.
+# This speeds up identical or repeated queries by eliminating redundant LLM API calls,
+# reducing response time from seconds to milliseconds and saving API costs.
+# Using SQLiteCache over InMemoryCache to prevent unbounded memory growth in production.
+set_llm_cache(SQLiteCache(database_path=".langchain.db"))
 
 
 class AnswerGenerator:
