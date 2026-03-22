@@ -63,6 +63,21 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+@st.cache_data(show_spinner=False, max_entries=50)
+def get_cached_answer(_answer_gen, query: str, top_k: int, include_sources: bool):
+    """Cache the expensive API calls for generating an answer.
+
+    This caches identical queries to avoid hitting the OpenAI API multiple times
+    for the same question, which significantly speeds up the response time and
+    reduces API costs. The _ prefix on _answer_gen tells Streamlit not to hash it.
+    """
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=include_sources
+    )
+
+
 @st.cache_resource
 def initialize_answer_generator():
     """Initialize the answer generator (cached for performance)."""
@@ -216,8 +231,9 @@ def main():
     if submit_button and query.strip():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
-                # Generate answer
-                result = answer_gen.generate_answer(
+                # Generate answer (uses cached result if query is identical)
+                result = get_cached_answer(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
