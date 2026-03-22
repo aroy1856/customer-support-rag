@@ -1,0 +1,3 @@
+## 2024-05-24 - Cached Repeated LLM/Vectorstore Generations in Streamlit
+**Learning:** In Streamlit apps that serve repetitive queries (like example questions listed in the UI), generating LLM responses via RAG directly in the render loop without caching leads to significant latency and redundant API calls. Wrapping the generation function with `@st.cache_data` and using an unhashed argument `_answer_gen` to pass the generator instance provides an instant performance boost for identical queries.
+**Action:** Always wrap expensive external API calls inside Streamlit apps with `@st.cache_data`, ensuring large unhashable components like vector store retrievers are passed with a `_` prefix so they are excluded from the hash computation.
