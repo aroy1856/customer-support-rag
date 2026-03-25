@@ -87,30 +87,34 @@ class DocumentChunker:
                 # Split by sentences
                 sentences = chunk_text.split('. ')
                 current_chunk = ""
+                current_token_count = 0
                 
                 for sentence in sentences:
                     test_chunk = current_chunk + sentence + ". "
-                    if self.count_tokens(test_chunk) <= self.chunk_size:
+                    test_token_count = self.count_tokens(test_chunk)
+                    if test_token_count <= self.chunk_size:
                         current_chunk = test_chunk
+                        current_token_count = test_token_count
                     else:
                         if current_chunk:
-                            refined_chunks.append(current_chunk.strip())
+                            refined_chunks.append((current_chunk.strip(), current_token_count))
                         current_chunk = sentence + ". "
+                        current_token_count = self.count_tokens(current_chunk)
                 
                 if current_chunk:
-                    refined_chunks.append(current_chunk.strip())
+                    refined_chunks.append((current_chunk.strip(), current_token_count))
             else:
-                refined_chunks.append(chunk_text)
+                refined_chunks.append((chunk_text, token_count))
         
         # Create chunk dictionaries with metadata
         chunks = []
-        for i, chunk_text in enumerate(refined_chunks):
+        for i, (chunk_text, token_count) in enumerate(refined_chunks):
             chunk_dict = {
                 'content': chunk_text,
                 'metadata': {
                     'source': source,
                     'chunk_id': i,
-                    'token_count': self.count_tokens(chunk_text),
+                    'token_count': token_count,
                     'char_count': len(chunk_text)
                 }
             }
