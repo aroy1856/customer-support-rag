@@ -88,29 +88,37 @@ class DocumentChunker:
                 sentences = chunk_text.split('. ')
                 current_chunk = ""
                 
+                # ⚡ Bolt: Accumulate tokens instead of re-evaluating the entire string to avoid O(n^2) complexity
+                current_chunk_tokens = 0
+
                 for sentence in sentences:
-                    test_chunk = current_chunk + sentence + ". "
-                    if self.count_tokens(test_chunk) <= self.chunk_size:
-                        current_chunk = test_chunk
+                    sentence_text = sentence + ". "
+                    sentence_tokens = self.count_tokens(sentence_text)
+
+                    if current_chunk_tokens + sentence_tokens <= self.chunk_size:
+                        current_chunk += sentence_text
+                        current_chunk_tokens += sentence_tokens
                     else:
                         if current_chunk:
-                            refined_chunks.append(current_chunk.strip())
-                        current_chunk = sentence + ". "
+                            refined_chunks.append((current_chunk.strip(), current_chunk_tokens))
+                        current_chunk = sentence_text
+                        current_chunk_tokens = sentence_tokens
                 
                 if current_chunk:
-                    refined_chunks.append(current_chunk.strip())
+                    refined_chunks.append((current_chunk.strip(), current_chunk_tokens))
             else:
-                refined_chunks.append(chunk_text)
+                refined_chunks.append((chunk_text, token_count))
         
         # Create chunk dictionaries with metadata
         chunks = []
-        for i, chunk_text in enumerate(refined_chunks):
+        # ⚡ Bolt: Use pre-calculated token counts instead of recalculating for every chunk
+        for i, (chunk_text, token_count) in enumerate(refined_chunks):
             chunk_dict = {
                 'content': chunk_text,
                 'metadata': {
                     'source': source,
                     'chunk_id': i,
-                    'token_count': self.count_tokens(chunk_text),
+                    'token_count': token_count,
                     'char_count': len(chunk_text)
                 }
             }
