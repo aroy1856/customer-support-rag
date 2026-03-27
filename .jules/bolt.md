@@ -1,0 +1,3 @@
+## 2024-03-27 - Caching Instance Methods in Python
+**Learning:** Using `@lru_cache` directly on an instance method in Python attaches the cache to the underlying class function. Because the cache keys include all arguments—including `self`—it holds strong references to every instance it processes, preventing garbage collection and introducing a memory leak.
+**Action:** When caching instance methods, explicitly bind `lru_cache` to a helper function in the `__init__` constructor instead of creating a global cache on the method (e.g., `self._cached_method = lru_cache(maxsize=...)(self._method)`).
