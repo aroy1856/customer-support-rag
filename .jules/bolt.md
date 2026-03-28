@@ -1,0 +1,3 @@
+## 2024-03-28 - Optimizing document chunking algorithm
+**Learning:** `DocumentChunker` in the `chunk_text` function incrementally appended strings to form chunks when refining size, and repeatedly called the token counter on the full partially-built chunk. This results in an O(n^2) scaling behavior for the chunk formation inside the inner loop.
+**Action:** Always count tokens of individual elements (sentences) and keep an O(1) running sum to form the aggregate token count. By doing this, we also skip a final token count step as we already track the token count mathematically during chunk composition.

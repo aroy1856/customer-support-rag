@@ -86,19 +86,39 @@ class DocumentChunker:
             if token_count > self.chunk_size * 1.2:  # 20% tolerance
                 # Split by sentences
                 sentences = chunk_text.split('. ')
-                current_chunk = ""
+                current_chunk_sentences = []
+
+                # ⚡ Bolt: Use an additive token approximation to skip expensive O(n) re-encoding where possible
+                # Since BPE tokens merge across boundaries, `count(A+B)` <= `count(A) + count(B)`
+                # We can safely use `count(A) + count(B)` as a fast upper bound.
+                current_chunk_tokens = 0
                 
                 for sentence in sentences:
-                    test_chunk = current_chunk + sentence + ". "
-                    if self.count_tokens(test_chunk) <= self.chunk_size:
-                        current_chunk = test_chunk
+                    sentence_text = sentence + ". "
+                    sentence_tokens = self.count_tokens(sentence_text)
+
+                    # Fast upper bound check
+                    if current_chunk_tokens + sentence_tokens <= self.chunk_size:
+                        current_chunk_sentences.append(sentence_text)
+                        current_chunk_tokens += sentence_tokens
                     else:
-                        if current_chunk:
-                            refined_chunks.append(current_chunk.strip())
-                        current_chunk = sentence + ". "
+                        # Fall back to exact check when near the limit
+                        test_chunk = "".join(current_chunk_sentences) + sentence_text
+                        accurate_tokens = self.count_tokens(test_chunk)
+
+                        if accurate_tokens <= self.chunk_size:
+                            current_chunk_sentences.append(sentence_text)
+                            current_chunk_tokens = accurate_tokens
+                        else:
+                            if current_chunk_sentences:
+                                chunk_str = "".join(current_chunk_sentences).strip()
+                                refined_chunks.append(chunk_str)
+                            current_chunk_sentences = [sentence_text]
+                            current_chunk_tokens = sentence_tokens
                 
-                if current_chunk:
-                    refined_chunks.append(current_chunk.strip())
+                if current_chunk_sentences:
+                    chunk_str = "".join(current_chunk_sentences).strip()
+                    refined_chunks.append(chunk_str)
             else:
                 refined_chunks.append(chunk_text)
         
@@ -110,6 +130,8 @@ class DocumentChunker:
                 'metadata': {
                     'source': source,
                     'chunk_id': i,
+                    # ⚡ Bolt: We must compute this accurately per chunk because BPE tokens
+                    # can merge across boundaries, so strict additivity does not apply.
                     'token_count': self.count_tokens(chunk_text),
                     'char_count': len(chunk_text)
                 }
