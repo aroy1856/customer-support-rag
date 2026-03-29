@@ -63,6 +63,15 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+@st.cache_data
+def generate_cached_answer(_answer_gen, query: str, top_k: int, include_sources: bool):
+    """Generate an answer using the generator, cached for identical queries to save time/API calls."""
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=include_sources
+    )
+
 @st.cache_resource
 def initialize_answer_generator():
     """Initialize the answer generator (cached for performance)."""
@@ -217,7 +226,8 @@ def main():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
                 # Generate answer
-                result = answer_gen.generate_answer(
+                result = generate_cached_answer(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
