@@ -75,13 +75,16 @@ class InteractionLogger:
             "metadata": metadata or {}
         }
         
+        # Serialize once for both logs
+        json_str = json.dumps(interaction_data, ensure_ascii=False)
+
         # Log as JSON
-        self.logger.info(json.dumps(interaction_data, ensure_ascii=False))
+        self.logger.info(json_str)
         
         # Also append to a JSON lines file for easy parsing
         json_log_file = self.log_file.parent / "interactions.jsonl"
         with open(json_log_file, 'a', encoding='utf-8') as f:
-            f.write(json.dumps(interaction_data, ensure_ascii=False) + '\n')
+            f.write(json_str + '\n')
     
     def log_error(self, error_message: str, query: str = None):
         """Log an error during interaction.
