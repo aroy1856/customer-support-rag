@@ -87,15 +87,25 @@ class DocumentChunker:
                 # Split by sentences
                 sentences = chunk_text.split('. ')
                 current_chunk = ""
+                current_tokens = 0
                 
+                # ⚡ Bolt Optimization:
+                # Previously, count_tokens() was called on (current_chunk + sentence),
+                # which caused tokenizer overhead to grow quadratically O(N^2) as the chunk grew.
+                # By pre-calculating the sentence token count and incrementally adding it
+                # to a running total (current_tokens), we reduce this to O(N).
                 for sentence in sentences:
-                    test_chunk = current_chunk + sentence + ". "
-                    if self.count_tokens(test_chunk) <= self.chunk_size:
-                        current_chunk = test_chunk
+                    sentence_with_dot = sentence + ". "
+                    sentence_tokens = self.count_tokens(sentence_with_dot)
+
+                    if current_tokens + sentence_tokens <= self.chunk_size:
+                        current_chunk += sentence_with_dot
+                        current_tokens += sentence_tokens
                     else:
                         if current_chunk:
                             refined_chunks.append(current_chunk.strip())
-                        current_chunk = sentence + ". "
+                        current_chunk = sentence_with_dot
+                        current_tokens = sentence_tokens
                 
                 if current_chunk:
                     refined_chunks.append(current_chunk.strip())
