@@ -5,6 +5,8 @@ import httpx
 from typing import List, Dict, Any, Optional
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.globals import set_llm_cache, get_llm_cache
+from langchain_core.caches import InMemoryCache
 
 from src.retrieval.retriever import DocumentRetriever
 from src.generation.prompt_templates import PromptTemplates
@@ -50,6 +52,12 @@ class AnswerGenerator:
             http_client=http_client
         )
         
+        # ⚡ Bolt Optimization: Cache LLM responses to avoid redundant API calls
+        # This reduces latency and saves API costs for identical queries.
+        if get_llm_cache() is None:
+            set_llm_cache(InMemoryCache())
+            logger.info("⚡ Bolt: Initialized LLM in-memory caching")
+
         logger.info(f"Initialized answer generator with model: {self.llm_model}")
     
     def generate_answer(
