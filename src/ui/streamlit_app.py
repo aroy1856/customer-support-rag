@@ -63,6 +63,18 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def cached_generate_answer(query: str, top_k: int, include_sources: bool):
+    """Cache the RAG answer generation to avoid redundant API calls."""
+    answer_gen = initialize_answer_generator()
+    if answer_gen:
+        return answer_gen.generate_answer(
+            query=query,
+            top_k=top_k,
+            include_sources=include_sources
+        )
+    return None
+
 @st.cache_resource
 def initialize_answer_generator():
     """Initialize the answer generator (cached for performance)."""
@@ -217,12 +229,16 @@ def main():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
                 # Generate answer
-                result = answer_gen.generate_answer(
+                result = cached_generate_answer(
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
                 )
                 
+                if result is None:
+                    st.error("⚠️ Failed to generate answer. System not initialized.")
+                    st.stop()
+
                 # Display answer
                 st.markdown("---")
                 st.markdown("### ✅ Answer")
