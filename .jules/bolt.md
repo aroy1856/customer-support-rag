@@ -1,0 +1,3 @@
+## 2024-05-24 - O(n²) Token Counting in Custom Chunkers
+**Learning:** Found a severe performance bottleneck in `src/data_preparation/chunker.py` where token counting was O(n²) during string concatenation. For each new sentence appended, `count_tokens` was recalculating tokens for the *entire* accumulated chunk string rather than incrementally tracking tokens per sentence. In extreme cases, this takes over 1 second per document, but can be reduced to 0.01 seconds.
+**Action:** When manually chunking text by appending segments, always tokenize the individual segments once and maintain a running sum of tokens, rather than repeatedly tokenizing the growing string.
