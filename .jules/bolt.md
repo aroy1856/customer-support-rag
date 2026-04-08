@@ -1,0 +1,3 @@
+## 2024-05-18 - Caching ChromaDB counts in Streamlit
+**Learning:** In Streamlit, the sidebar re-renders entirely on every user interaction (e.g., text inputs, buttons). If you include synchronous database queries like `vectorstore._collection.count()` in the sidebar for system metrics, it causes an unnecessary block on the main thread for every single interaction.
+**Action:** Always wrap expensive or network/DB-bound calls inside `@st.cache_data` or `@st.cache_resource` in Streamlit apps, especially those placed in the persistent sidebar.

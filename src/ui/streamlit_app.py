@@ -76,6 +76,20 @@ def initialize_answer_generator():
         return None
 
 
+@st.cache_data(ttl=3600)
+def get_total_chunks():
+    """Cache the total document chunks count to avoid DB queries on every UI render."""
+    # We must instantiate without triggering the UI errors if it fails
+    # So we reuse the cached generator if available
+    try:
+        answer_gen = initialize_answer_generator()
+        if answer_gen:
+            return answer_gen.retriever.vectorstore._collection.count()
+    except Exception:
+        pass
+    return 0
+
+
 def main():
     """Main Streamlit application."""
     
@@ -148,8 +162,9 @@ def main():
         try:
             answer_gen = initialize_answer_generator()
             if answer_gen:
-                # Get count from LangChain Chroma vectorstore
-                total_chunks = answer_gen.retriever.vectorstore._collection.count()
+                # Get count from LangChain Chroma vectorstore efficiently
+                # ⚡ Bolt: Cache DB collection count to prevent synchronous blocking on every UI re-render
+                total_chunks = get_total_chunks()
                 st.success("Vector store loaded")
                 st.metric("Total document chunks", total_chunks)
                 st.metric("LLM Model", Config.LLM_MODEL)
