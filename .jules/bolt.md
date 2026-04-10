@@ -1,0 +1,3 @@
+## 2026-04-10 - LLM RAG System Output Caching
+**Learning:** LLM and RAG queries are expensive and take time, leading to significant delays and wasted API credits if a user repeats a question. In Streamlit, this is exacerbated because Streamlit reruns the whole script on interactions unless cached.
+**Action:** Used `@st.cache_data` in Streamlit to cache `generate_answer` calls. To avoid Streamlit's hashing errors with unhashable objects (like LangChain vector stores or class instances), I prefixed the unhashable argument with an underscore (e.g., `_answer_gen`). I also ensured that when clearing the app state (e.g., rebuilding vector store), both `st.cache_resource.clear()` and `st.cache_data.clear()` are called to prevent serving stale caches.
