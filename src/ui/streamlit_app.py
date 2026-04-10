@@ -75,6 +75,15 @@ def initialize_answer_generator():
         st.info("2. Built the vector store by running: python -m src.embeddings.build_vector_store")
         return None
 
+@st.cache_data(show_spinner=False)
+def get_cached_answer(_answer_gen, query: str, top_k: int, include_sources: bool):
+    """Generate answer and cache the result to improve performance for repeated queries."""
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=include_sources
+    )
+
 
 def main():
     """Main Streamlit application."""
@@ -117,6 +126,7 @@ def main():
                         st.info("Please refresh the page to use the new vector store.")
                         # Clear cache to force reload
                         st.cache_resource.clear()
+                        st.cache_data.clear()
                     except Exception as e:
                         st.error(f"❌ Error rebuilding vector store: {e}")
         
@@ -217,7 +227,8 @@ def main():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
                 # Generate answer
-                result = answer_gen.generate_answer(
+                result = get_cached_answer(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
