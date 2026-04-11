@@ -2,6 +2,7 @@
 
 import logging
 import httpx
+import functools
 from typing import List, Dict, Any, Optional
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -51,7 +52,75 @@ class AnswerGenerator:
         )
         
         logger.info(f"Initialized answer generator with model: {self.llm_model}")
+
+        # Initialize instance-level cache to prevent memory leaks with lru_cache on methods
+        self._get_cached_answer = functools.lru_cache(maxsize=100)(self._get_cached_answer)
     
+    def _get_cached_answer(self, query: str, top_k: int, include_sources: bool) -> Dict[str, Any]:
+        """Internal method to generate answer using RAG, cached for performance."""
+        logger.info(f"Cache miss for query: '{query[:50]}...' - Generating answer")
+
+        # Step 1: Retrieve relevant documents
+        retrieved_chunks = self.retriever.retrieve(query, top_k)
+
+        if not retrieved_chunks:
+            logger.warning("No relevant documents found for query")
+            return {
+                'answer': "I apologize, but I couldn't find relevant information in our policy documents to answer your question. Please contact our customer care at 1800-XXX-XXXX for assistance.",
+                'retrieved_chunks': [],
+                'sources': [],
+                'query': query
+            }
+
+        # Step 2: Format context from retrieved chunks
+        context = self.retriever.format_retrieved_chunks(
+            retrieved_chunks,
+            include_scores=False
+        )
+
+        # Step 3: Create prompt
+        prompt = PromptTemplates.format_rag_prompt(
+            query=query,
+            context=context,
+            include_system=False
+        )
+
+        # Step 4: Generate answer using LLM
+        messages = [
+            SystemMessage(content=PromptTemplates.SYSTEM_PROMPT),
+            HumanMessage(content=prompt)
+        ]
+
+        response = self.llm.invoke(messages)
+        answer = response.content
+
+        # Step 5: Format complete response with sources
+        if include_sources:
+            complete_answer = PromptTemplates.format_complete_response(
+                answer=answer,
+                retrieved_chunks=retrieved_chunks,
+                include_sources=True
+            )
+        else:
+            complete_answer = answer
+
+        # Extract unique sources
+        sources = list(set([
+            chunk['metadata']['source']
+            for chunk in retrieved_chunks
+        ]))
+
+        result = {
+            'answer': complete_answer,
+            'retrieved_chunks': retrieved_chunks,
+            'sources': sources,
+            'query': query
+        }
+
+        logger.info(f"Successfully generated answer ({len(answer)} characters)")
+        return result
+
+
     def generate_answer(
         self,
         query: str,
@@ -73,72 +142,22 @@ class AnswerGenerator:
         logger.info(f"Generating answer for query: '{query[:50]}...'")
         
         try:
-            # Step 1: Retrieve relevant documents
-            retrieved_chunks = self.retriever.retrieve(query, top_k)
-            
-            if not retrieved_chunks:
-                logger.warning("No relevant documents found for query")
-                return {
-                    'answer': "I apologize, but I couldn't find relevant information in our policy documents to answer your question. Please contact our customer care at 1800-XXX-XXXX for assistance.",
-                    'retrieved_chunks': [],
-                    'sources': []
-                }
-            
-            # Step 2: Format context from retrieved chunks
-            context = self.retriever.format_retrieved_chunks(
-                retrieved_chunks,
-                include_scores=False
-            )
-            
-            # Step 3: Create prompt
-            prompt = PromptTemplates.format_rag_prompt(
-                query=query,
-                context=context,
-                include_system=False
-            )
-            
-            # Step 4: Generate answer using LLM
-            messages = [
-                SystemMessage(content=PromptTemplates.SYSTEM_PROMPT),
-                HumanMessage(content=prompt)
-            ]
-            
-            response = self.llm.invoke(messages)
-            answer = response.content
-            
-            # Step 5: Format complete response with sources
-            if include_sources:
-                complete_answer = PromptTemplates.format_complete_response(
-                    answer=answer,
-                    retrieved_chunks=retrieved_chunks,
-                    include_sources=True
-                )
-            else:
-                complete_answer = answer
-            
-            # Extract unique sources
-            sources = list(set([
-                chunk['metadata']['source']
-                for chunk in retrieved_chunks
-            ]))
-            
-            result = {
-                'answer': complete_answer,
-                'retrieved_chunks': retrieved_chunks,
-                'sources': sources,
-                'query': query
-            }
+            # Use cached method to skip expensive LLM calls for identical queries
+            resolved_top_k = top_k if top_k is not None else Config.TOP_K
+            result = self._get_cached_answer(query, resolved_top_k, include_sources)
+            # Return a copy of the dictionary to prevent mutation of the cached value
+            import copy
+            result = copy.deepcopy(result)
             
             # Log interaction
             if log_interaction:
                 interaction_logger.log_interaction(
                     query=query,
-                    retrieved_chunks=retrieved_chunks,
-                    generated_response=complete_answer,
-                    metadata={'model': self.llm_model, 'top_k': top_k or Config.TOP_K}
+                    retrieved_chunks=result['retrieved_chunks'],
+                    generated_response=result['answer'],
+                    metadata={'model': self.llm_model, 'top_k': resolved_top_k}
                 )
             
-            logger.info(f"Successfully generated answer ({len(answer)} characters)")
             return result
             
         except Exception as e:
