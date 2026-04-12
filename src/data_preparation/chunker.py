@@ -87,15 +87,23 @@ class DocumentChunker:
                 # Split by sentences
                 sentences = chunk_text.split('. ')
                 current_chunk = ""
+                current_tokens = 0
                 
+                # ⚡ Bolt Optimization: Calculate tokens once per sentence and maintain running total
+                # This changes the loop from O(n²) to O(n) where n is the number of sentences
                 for sentence in sentences:
-                    test_chunk = current_chunk + sentence + ". "
-                    if self.count_tokens(test_chunk) <= self.chunk_size:
-                        current_chunk = test_chunk
+                    # Reconstruct the sentence with its trailing punctuation
+                    sentence_with_dot = sentence + ". "
+                    sentence_tokens = self.count_tokens(sentence_with_dot)
+
+                    if current_tokens + sentence_tokens <= self.chunk_size:
+                        current_chunk += sentence_with_dot
+                        current_tokens += sentence_tokens
                     else:
                         if current_chunk:
                             refined_chunks.append(current_chunk.strip())
-                        current_chunk = sentence + ". "
+                        current_chunk = sentence_with_dot
+                        current_tokens = sentence_tokens
                 
                 if current_chunk:
                     refined_chunks.append(current_chunk.strip())
