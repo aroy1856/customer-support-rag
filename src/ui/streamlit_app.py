@@ -63,6 +63,18 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+# ⚡ Bolt Optimization: Cache expensive LLM and Embedding API call results for identical queries.
+# This prevents redundant synchronous operations from blocking the main thread and speeds up the UI.
+@st.cache_data(max_entries=100, show_spinner=False)
+def cached_generate_answer(_answer_gen, query: str, top_k: int, include_sources: bool):
+    """Wrapper to cache expensive generation results."""
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=include_sources
+    )
+
+
 @st.cache_resource
 def initialize_answer_generator():
     """Initialize the answer generator (cached for performance)."""
@@ -217,7 +229,8 @@ def main():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
                 # Generate answer
-                result = answer_gen.generate_answer(
+                result = cached_generate_answer(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
