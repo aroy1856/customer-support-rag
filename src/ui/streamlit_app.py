@@ -145,6 +145,7 @@ def main():
         show_retrieved_chunks = st.checkbox("Show retrieved chunks (debug)", value=False)
         
         st.header("📊 System Info")
+        answer_gen = None
         try:
             answer_gen = initialize_answer_generator()
             if answer_gen:
@@ -158,7 +159,6 @@ def main():
             st.error(f"System not initialized: {e}")
     
     # Initialize answer generator
-    answer_gen = initialize_answer_generator()
     
     if answer_gen is None:
         st.error("⚠️ System initialization failed. Please check the sidebar for instructions.")
