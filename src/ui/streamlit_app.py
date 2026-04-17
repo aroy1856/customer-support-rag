@@ -76,6 +76,16 @@ def initialize_answer_generator():
         return None
 
 
+
+@st.cache_data(show_spinner=False, max_entries=100)
+def get_cached_answer(_answer_gen, query: str, top_k: int, include_sources: bool):
+    """Cache the generated answer for identical queries to improve performance."""
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=include_sources
+    )
+
 def main():
     """Main Streamlit application."""
     
@@ -216,8 +226,9 @@ def main():
     if submit_button and query.strip():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
-                # Generate answer
-                result = answer_gen.generate_answer(
+                # Generate answer (cached to prevent redundant LLM/DB calls)
+                result = get_cached_answer(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
