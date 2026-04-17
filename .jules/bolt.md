@@ -1,0 +1,3 @@
+## 2024-05-18 - Caching duplicate RAG queries in Streamlit UI
+**Learning:** In LLM and RAG apps, duplicate exact-match queries cause massive performance bottlenecks because they trigger both vector DB similarity search and expensive, high-latency LLM text generation. LangChain's `InMemoryCache` on ChatOpenAI isn't enough when Streamlit reloads, and caching just the LLM doesn't prevent DB hits.
+**Action:** Use Streamlit's `@st.cache_data` directly on the wrapper function that executes the full RAG pipeline (retrieval + generation). Prefix the RAG object argument with `_` (e.g., `_answer_gen`) to tell Streamlit not to hash the complex/unhashable instance.
