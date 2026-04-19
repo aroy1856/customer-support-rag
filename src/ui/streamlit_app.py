@@ -75,6 +75,21 @@ def initialize_answer_generator():
         st.info("2. Built the vector store by running: python -m src.embeddings.build_vector_store")
         return None
 
+@st.cache_data(show_spinner=False)
+def generate_cached_answer(_answer_gen, query: str, top_k: int, include_sources: bool):
+    """
+    Generate answer using the answer generator, cached for performance.
+
+    The _ prefix on _answer_gen tells Streamlit not to hash the generator object,
+    since it's a complex object (containing DB connections/LLM clients) that can't be hashed easily.
+    The other parameters (query, top_k, include_sources) are hashed to form the cache key.
+    """
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=include_sources
+    )
+
 
 def main():
     """Main Streamlit application."""
@@ -216,8 +231,9 @@ def main():
     if submit_button and query.strip():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
-                # Generate answer
-                result = answer_gen.generate_answer(
+                # Generate answer with caching
+                result = generate_cached_answer(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
