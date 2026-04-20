@@ -87,15 +87,28 @@ class DocumentChunker:
                 # Split by sentences
                 sentences = chunk_text.split('. ')
                 current_chunk = ""
+                current_tokens = 0
                 
                 for sentence in sentences:
-                    test_chunk = current_chunk + sentence + ". "
-                    if self.count_tokens(test_chunk) <= self.chunk_size:
-                        current_chunk = test_chunk
+                    sentence_text = sentence + ". "
+                    sentence_tokens = self.count_tokens(sentence_text)
+
+                    # Optimization: Use sum of individual token counts for fast approximation.
+                    # Only do exact check when we might exceed the chunk_size.
+                    if current_tokens + sentence_tokens <= self.chunk_size - 10:
+                        current_chunk += sentence_text
+                        current_tokens += sentence_tokens
                     else:
-                        if current_chunk:
-                            refined_chunks.append(current_chunk.strip())
-                        current_chunk = sentence + ". "
+                        test_chunk = current_chunk + sentence_text
+                        exact_tokens = self.count_tokens(test_chunk)
+                        if exact_tokens <= self.chunk_size:
+                            current_chunk = test_chunk
+                            current_tokens = exact_tokens
+                        else:
+                            if current_chunk:
+                                refined_chunks.append(current_chunk.strip())
+                            current_chunk = sentence_text
+                            current_tokens = sentence_tokens
                 
                 if current_chunk:
                     refined_chunks.append(current_chunk.strip())
