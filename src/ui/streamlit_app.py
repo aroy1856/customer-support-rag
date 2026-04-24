@@ -63,6 +63,15 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+@st.cache_data(show_spinner=False, max_entries=100)
+def get_cached_answer(_answer_gen: AnswerGenerator, query: str, top_k: int, include_sources: bool):
+    """Generate and cache the answer to reduce API calls."""
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=include_sources
+    )
+
 @st.cache_resource
 def initialize_answer_generator():
     """Initialize the answer generator (cached for performance)."""
@@ -117,6 +126,7 @@ def main():
                         st.info("Please refresh the page to use the new vector store.")
                         # Clear cache to force reload
                         st.cache_resource.clear()
+                        st.cache_data.clear()
                     except Exception as e:
                         st.error(f"❌ Error rebuilding vector store: {e}")
         
@@ -217,7 +227,8 @@ def main():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
                 # Generate answer
-                result = answer_gen.generate_answer(
+                result = get_cached_answer(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
