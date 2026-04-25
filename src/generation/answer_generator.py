@@ -50,6 +50,9 @@ class AnswerGenerator:
             http_client=http_client
         )
         
+        # ⚡ Bolt: Cache SystemMessage to avoid recreating it on every answer generation
+        self.system_message = SystemMessage(content=PromptTemplates.SYSTEM_PROMPT)
+
         logger.info(f"Initialized answer generator with model: {self.llm_model}")
     
     def generate_answer(
@@ -99,7 +102,7 @@ class AnswerGenerator:
             
             # Step 4: Generate answer using LLM
             messages = [
-                SystemMessage(content=PromptTemplates.SYSTEM_PROMPT),
+                self.system_message,
                 HumanMessage(content=prompt)
             ]
             
@@ -117,10 +120,9 @@ class AnswerGenerator:
                 complete_answer = answer
             
             # Extract unique sources
-            sources = list(set([
-                chunk['metadata']['source']
-                for chunk in retrieved_chunks
-            ]))
+            # ⚡ Bolt: Optimize extraction using dict.fromkeys to avoid overhead of sets
+            # and intermediate list comprehension creation.
+            sources = list(dict.fromkeys(chunk['metadata']['source'] for chunk in retrieved_chunks))
             
             result = {
                 'answer': complete_answer,

@@ -79,16 +79,11 @@ Source Documents:
         Returns:
             Formatted source references string
         """
-        sources = []
-        seen_sources = set()
+        # ⚡ Bolt: Optimize by using dict.fromkeys to maintain order and uniqueness
+        # This is natively implemented in C and avoids explicit loops and set lookups
+        unique_sources = dict.fromkeys(chunk['metadata']['source'] for chunk in retrieved_chunks)
+        sources_text = "\n".join(f"- {source}" for source in unique_sources)
         
-        for chunk in retrieved_chunks:
-            source = chunk['metadata']['source']
-            if source not in seen_sources:
-                sources.append(f"- {source}")
-                seen_sources.add(source)
-        
-        sources_text = "\n".join(sources)
         return cls.SOURCE_REFERENCE_TEMPLATE.format(sources=sources_text)
     
     @classmethod
