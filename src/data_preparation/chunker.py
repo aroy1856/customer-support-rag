@@ -78,7 +78,7 @@ class DocumentChunker:
         initial_chunks = self.text_splitter.split_text(text)
         
         # Refine chunks to meet token requirements
-        refined_chunks = []
+        refined_chunks_with_counts = []
         for i, chunk_text in enumerate(initial_chunks):
             token_count = self.count_tokens(chunk_text)
             
@@ -94,23 +94,25 @@ class DocumentChunker:
                         current_chunk = test_chunk
                     else:
                         if current_chunk:
-                            refined_chunks.append(current_chunk.strip())
+                            final_chunk = current_chunk.strip()
+                            refined_chunks_with_counts.append((final_chunk, self.count_tokens(final_chunk)))
                         current_chunk = sentence + ". "
                 
                 if current_chunk:
-                    refined_chunks.append(current_chunk.strip())
+                    final_chunk = current_chunk.strip()
+                    refined_chunks_with_counts.append((final_chunk, self.count_tokens(final_chunk)))
             else:
-                refined_chunks.append(chunk_text)
+                refined_chunks_with_counts.append((chunk_text, token_count))
         
         # Create chunk dictionaries with metadata
         chunks = []
-        for i, chunk_text in enumerate(refined_chunks):
+        for i, (chunk_text, token_count) in enumerate(refined_chunks_with_counts):
             chunk_dict = {
                 'content': chunk_text,
                 'metadata': {
                     'source': source,
                     'chunk_id': i,
-                    'token_count': self.count_tokens(chunk_text),
+                    'token_count': token_count, # Use pre-calculated token count
                     'char_count': len(chunk_text)
                 }
             }
