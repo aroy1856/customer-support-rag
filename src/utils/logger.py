@@ -76,12 +76,13 @@ class InteractionLogger:
         }
         
         # Log as JSON
-        self.logger.info(json.dumps(interaction_data, ensure_ascii=False))
+        json_data = json.dumps(interaction_data, ensure_ascii=False)
+        self.logger.info(json_data)
         
         # Also append to a JSON lines file for easy parsing
         json_log_file = self.log_file.parent / "interactions.jsonl"
         with open(json_log_file, 'a', encoding='utf-8') as f:
-            f.write(json.dumps(interaction_data, ensure_ascii=False) + '\n')
+            f.write(json_data + '\n')
     
     def log_error(self, error_message: str, query: str = None):
         """Log an error during interaction.
