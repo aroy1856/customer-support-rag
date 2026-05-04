@@ -11,7 +11,16 @@ class TextCleaner:
     
     def __init__(self):
         """Initialize the text cleaner."""
-        pass
+        # Pre-compile regex patterns for performance
+        self._re_page_num1 = re.compile(r'^\s*\d+\s*$', flags=re.MULTILINE)
+        self._re_page_num2 = re.compile(r'Page\s+\d+(\s+of\s+\d+)?', flags=re.IGNORECASE)
+        self._re_sep_lines = re.compile(r'={3,}')
+        self._re_dash_lines = re.compile(r'-{3,}')
+        self._re_underscores = re.compile(r'_{3,}')
+        self._re_pipes = re.compile(r'\|{2,}')
+        self._re_unwanted = re.compile(r'[^\w\s.,!?:;()/\-@#$%&*+=\[\]{}\'\"₹]')
+        self._re_spaces = re.compile(r' {2,}')
+        self._re_newlines = re.compile(r'\n{3,}')
     
     def remove_page_numbers(self, text: str) -> str:
         """Remove page numbers from text.
@@ -23,9 +32,9 @@ class TextCleaner:
             Text with page numbers removed
         """
         # Remove standalone numbers at start/end of lines (common page number pattern)
-        text = re.sub(r'^\s*\d+\s*$', '', text, flags=re.MULTILINE)
+        text = self._re_page_num1.sub('', text)
         # Remove "Page X" or "Page X of Y" patterns
-        text = re.sub(r'Page\s+\d+(\s+of\s+\d+)?', '', text, flags=re.IGNORECASE)
+        text = self._re_page_num2.sub('', text)
         return text
     
     def remove_headers_footers(self, text: str) -> str:
@@ -39,8 +48,8 @@ class TextCleaner:
         """
         # Remove common header/footer patterns
         # This is a simple implementation; more sophisticated logic can be added
-        text = re.sub(r'={3,}', '', text)  # Remove separator lines
-        text = re.sub(r'-{3,}', '', text)  # Remove dashed lines
+        text = self._re_sep_lines.sub('', text)  # Remove separator lines
+        text = self._re_dash_lines.sub('', text)  # Remove dashed lines
         return text
     
     def remove_unwanted_symbols(self, text: str) -> str:
@@ -55,9 +64,9 @@ class TextCleaner:
         # Remove excessive special characters but keep basic punctuation
         # Keep: . , ! ? : ; - ( ) / @ # $ % & *
         # Remove: excessive underscores, pipes, etc.
-        text = re.sub(r'_{3,}', ' ', text)  # Replace multiple underscores with space
-        text = re.sub(r'\|{2,}', ' ', text)  # Replace multiple pipes with space
-        text = re.sub(r'[^\w\s.,!?:;()/\-@#$%&*+=\[\]{}\'\"₹]', '', text)  # Keep common chars
+        text = self._re_underscores.sub(' ', text)  # Replace multiple underscores with space
+        text = self._re_pipes.sub(' ', text)  # Replace multiple pipes with space
+        text = self._re_unwanted.sub('', text)  # Keep common chars
         return text
     
     def normalize_whitespace(self, text: str) -> str:
@@ -70,9 +79,9 @@ class TextCleaner:
             Text with normalized whitespace
         """
         # Replace multiple spaces with single space
-        text = re.sub(r' {2,}', ' ', text)
+        text = self._re_spaces.sub(' ', text)
         # Replace multiple newlines with double newline (paragraph break)
-        text = re.sub(r'\n{3,}', '\n\n', text)
+        text = self._re_newlines.sub('\n\n', text)
         # Remove trailing/leading whitespace from each line
         lines = [line.strip() for line in text.split('\n')]
         text = '\n'.join(lines)

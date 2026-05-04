@@ -1,0 +1,3 @@
+## 2024-05-04 - Data pipeline performance bottlenecks
+**Learning:** Document chunking was operating in O(n^2) time by evaluating tokens for an accumulating string. `tiktoken`'s `len(encode(text))` on a large concatenated string repeatedly is significantly slower than linearly adding single sentence token lengths. Additionally, text cleaning regex parsing creates measurable performance overhead when evaluating line by line.
+**Action:** Avoid iteratively measuring accumulated lists via `len(encode())`. Use additive counters for `O(n)` speed. Pre-compile `re.compile` at the class-level instance when multiple documents are sequentially processed via `re.sub()`.
