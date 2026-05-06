@@ -3,6 +3,7 @@
 import logging
 import tiktoken
 from typing import List, Dict, Any
+from functools import lru_cache
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from src.utils.config import Config
@@ -36,6 +37,9 @@ class DocumentChunker:
         except Exception as e:
             logger.warning(f"Could not load encoding {encoding_name}, using default: {e}")
             self.encoder = tiktoken.get_encoding("cl100k_base")
+
+        # Cache the encode method for performance
+        self._encode = lru_cache(maxsize=1024)(self.encoder.encode)
         
         # Initialize text splitter
         # Note: RecursiveCharacterTextSplitter uses characters, not tokens
@@ -56,13 +60,17 @@ class DocumentChunker:
     def count_tokens(self, text: str) -> int:
         """Count the number of tokens in a text string.
         
+        Note:
+            Uses a cached version of encoder.encode for performance optimization
+            to avoid repeated expensive token counting during text sub-chunking.
+
         Args:
             text: Input text
             
         Returns:
             Number of tokens
         """
-        return len(self.encoder.encode(text))
+        return len(self._encode(text))
     
     def chunk_text(self, text: str, source: str = "") -> List[Dict[str, Any]]:
         """Chunk a text string into smaller segments.
