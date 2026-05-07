@@ -7,8 +7,20 @@ from pathlib import Path
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from langchain_core.globals import set_llm_cache
+from langchain_community.cache import InMemoryCache
+
 from src.generation.answer_generator import AnswerGenerator
 from src.utils.config import Config
+
+@st.cache_resource
+def setup_llm_cache():
+    """Setup LLM Cache globally only once per session."""
+    set_llm_cache(InMemoryCache())
+
+# Enable LLM caching globally to improve performance for repeated queries
+# This will cache identical queries to reduce latency and API costs across sessions
+setup_llm_cache()
 
 # Page configuration
 st.set_page_config(
