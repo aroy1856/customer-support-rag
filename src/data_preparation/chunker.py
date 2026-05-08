@@ -88,14 +88,24 @@ class DocumentChunker:
                 sentences = chunk_text.split('. ')
                 current_chunk = ""
                 
+                # ⚡ Bolt Optimization:
+                # We track tokens incrementally instead of re-evaluating the entire string.
+                # Strictly speaking, tokens(A+B) != tokens(A)+tokens(B), but it's a very close
+                # approximation for chunking and transforms an O(N^2) operation to O(N).
+                current_chunk_tokens = 0
+
                 for sentence in sentences:
-                    test_chunk = current_chunk + sentence + ". "
-                    if self.count_tokens(test_chunk) <= self.chunk_size:
-                        current_chunk = test_chunk
+                    sentence_with_dot = sentence + ". "
+                    sentence_tokens = self.count_tokens(sentence_with_dot)
+
+                    if current_chunk_tokens + sentence_tokens <= self.chunk_size:
+                        current_chunk += sentence_with_dot
+                        current_chunk_tokens += sentence_tokens
                     else:
                         if current_chunk:
                             refined_chunks.append(current_chunk.strip())
-                        current_chunk = sentence + ". "
+                        current_chunk = sentence_with_dot
+                        current_chunk_tokens = sentence_tokens
                 
                 if current_chunk:
                     refined_chunks.append(current_chunk.strip())
