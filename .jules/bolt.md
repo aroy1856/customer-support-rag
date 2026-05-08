@@ -1,0 +1,3 @@
+## 2026-05-08 - O(N^2) Tokenization in chunker.py
+**Learning:** `tiktoken` encode is fast, but when used in a loop appending to a string and re-evaluating the whole string's token count, it leads to O(N^2) complexity. Sentence token counts are not perfectly additive due to subword boundary merges, but they are a very close approximation that enables converting O(N^2) to O(N) by keeping a running sum of tokens.
+**Action:** When splitting text iteratively by tokens, calculate the token count of the incoming sub-segment and sum it up, rather than repeatedly encoding the growing `current_chunk` string.
