@@ -10,8 +10,23 @@ class TextCleaner:
     """Cleans and preprocesses raw text documents."""
     
     def __init__(self):
-        """Initialize the text cleaner."""
-        pass
+        """Initialize the text cleaner and precompile regex patterns."""
+        # Page number patterns
+        self.re_page_num_standalone = re.compile(r'^\s*\d+\s*$', flags=re.MULTILINE)
+        self.re_page_num_format = re.compile(r'Page\s+\d+(\s+of\s+\d+)?', flags=re.IGNORECASE)
+
+        # Header/footer patterns
+        self.re_sep_lines = re.compile(r'={3,}')
+        self.re_dash_lines = re.compile(r'-{3,}')
+
+        # Unwanted symbol patterns
+        self.re_underscores = re.compile(r'_{3,}')
+        self.re_pipes = re.compile(r'\|{2,}')
+        self.re_unwanted_chars = re.compile(r'[^\w\s.,!?:;()/\-@#$%&*+=\[\]{}\'\"₹]')
+
+        # Whitespace normalization patterns
+        self.re_multiple_spaces = re.compile(r' {2,}')
+        self.re_multiple_newlines = re.compile(r'\n{3,}')
     
     def remove_page_numbers(self, text: str) -> str:
         """Remove page numbers from text.
@@ -23,9 +38,9 @@ class TextCleaner:
             Text with page numbers removed
         """
         # Remove standalone numbers at start/end of lines (common page number pattern)
-        text = re.sub(r'^\s*\d+\s*$', '', text, flags=re.MULTILINE)
+        text = self.re_page_num_standalone.sub('', text)
         # Remove "Page X" or "Page X of Y" patterns
-        text = re.sub(r'Page\s+\d+(\s+of\s+\d+)?', '', text, flags=re.IGNORECASE)
+        text = self.re_page_num_format.sub('', text)
         return text
     
     def remove_headers_footers(self, text: str) -> str:
@@ -39,8 +54,8 @@ class TextCleaner:
         """
         # Remove common header/footer patterns
         # This is a simple implementation; more sophisticated logic can be added
-        text = re.sub(r'={3,}', '', text)  # Remove separator lines
-        text = re.sub(r'-{3,}', '', text)  # Remove dashed lines
+        text = self.re_sep_lines.sub('', text)  # Remove separator lines
+        text = self.re_dash_lines.sub('', text)  # Remove dashed lines
         return text
     
     def remove_unwanted_symbols(self, text: str) -> str:
@@ -55,9 +70,9 @@ class TextCleaner:
         # Remove excessive special characters but keep basic punctuation
         # Keep: . , ! ? : ; - ( ) / @ # $ % & *
         # Remove: excessive underscores, pipes, etc.
-        text = re.sub(r'_{3,}', ' ', text)  # Replace multiple underscores with space
-        text = re.sub(r'\|{2,}', ' ', text)  # Replace multiple pipes with space
-        text = re.sub(r'[^\w\s.,!?:;()/\-@#$%&*+=\[\]{}\'\"₹]', '', text)  # Keep common chars
+        text = self.re_underscores.sub(' ', text)  # Replace multiple underscores with space
+        text = self.re_pipes.sub(' ', text)  # Replace multiple pipes with space
+        text = self.re_unwanted_chars.sub('', text)  # Keep common chars
         return text
     
     def normalize_whitespace(self, text: str) -> str:
@@ -70,9 +85,9 @@ class TextCleaner:
             Text with normalized whitespace
         """
         # Replace multiple spaces with single space
-        text = re.sub(r' {2,}', ' ', text)
+        text = self.re_multiple_spaces.sub(' ', text)
         # Replace multiple newlines with double newline (paragraph break)
-        text = re.sub(r'\n{3,}', '\n\n', text)
+        text = self.re_multiple_newlines.sub('\n\n', text)
         # Remove trailing/leading whitespace from each line
         lines = [line.strip() for line in text.split('\n')]
         text = '\n'.join(lines)
