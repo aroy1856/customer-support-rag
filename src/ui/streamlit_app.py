@@ -76,6 +76,27 @@ def initialize_answer_generator():
         return None
 
 
+@st.cache_data(show_spinner=False, ttl=3600)
+def generate_answer_cached(_answer_gen, query, top_k, include_sources):
+    """
+    Cached wrapper for answer generation to improve performance.
+
+    Using st.cache_data ensures that identical queries (with same parameters)
+    don't trigger expensive vector search and LLM generation calls.
+
+    Args:
+        _answer_gen: The AnswerGenerator instance (underscore prevents hashing)
+        query: User query
+        top_k: Number of documents to retrieve
+        include_sources: Whether to include sources
+    """
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=include_sources
+    )
+
+
 def main():
     """Main Streamlit application."""
     
@@ -117,6 +138,7 @@ def main():
                         st.info("Please refresh the page to use the new vector store.")
                         # Clear cache to force reload
                         st.cache_resource.clear()
+                        st.cache_data.clear()
                     except Exception as e:
                         st.error(f"❌ Error rebuilding vector store: {e}")
         
@@ -216,8 +238,9 @@ def main():
     if submit_button and query.strip():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
-                # Generate answer
-                result = answer_gen.generate_answer(
+                # Generate answer (using cached wrapper)
+                result = generate_answer_cached(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources

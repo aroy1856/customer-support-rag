@@ -27,3 +27,10 @@ logs/*.log
 *.swo
 *~
 .DS_Store
+
+# Testing artifacts
+.coverage
+.pytest_cache/
+htmlcov/
+pytest_results.json
+tests/pytest_results.json
