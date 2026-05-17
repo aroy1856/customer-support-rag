@@ -2,6 +2,7 @@
 
 import logging
 import tiktoken
+import functools
 from typing import List, Dict, Any
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
@@ -53,6 +54,13 @@ class DocumentChunker:
             f"overlap={self.chunk_overlap} tokens"
         )
     
+    # ⚡ Bolt Optimization: Cache token counts at the class level to avoid
+    # memory leaks associated with caching instance methods (self).
+    @staticmethod
+    @functools.lru_cache(maxsize=1024)
+    def _cached_count_tokens(encoder: Any, text: str) -> int:
+        return len(encoder.encode(text))
+
     def count_tokens(self, text: str) -> int:
         """Count the number of tokens in a text string.
         
@@ -62,7 +70,7 @@ class DocumentChunker:
         Returns:
             Number of tokens
         """
-        return len(self.encoder.encode(text))
+        return self._cached_count_tokens(self.encoder, text)
     
     def chunk_text(self, text: str, source: str = "") -> List[Dict[str, Any]]:
         """Chunk a text string into smaller segments.
