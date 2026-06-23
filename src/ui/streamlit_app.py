@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.generation.answer_generator import AnswerGenerator
+from src.generation.prompt_templates import PromptTemplates
 from src.utils.config import Config
 
 # Page configuration
@@ -74,6 +75,28 @@ def initialize_answer_generator():
         st.info("1. Set OPENAI_API_KEY in the .env file")
         st.info("2. Built the vector store by running: python -m src.embeddings.build_vector_store")
         return None
+
+
+@st.cache_data(show_spinner=False)
+def get_answer_cached(_answer_gen, query, top_k):
+    """
+    Generate answer with caching to improve performance for repeated queries.
+
+    Args:
+        _answer_gen: AnswerGenerator instance (excluded from hash)
+        query: User query
+        top_k: Number of documents to retrieve
+
+    Returns:
+        Result dictionary from AnswerGenerator
+    """
+    # Always call with include_sources=False to cache the raw answer.
+    # Sources are appended in the UI based on user preference.
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=False
+    )
 
 
 def main():
@@ -216,17 +239,22 @@ def main():
     if submit_button and query.strip():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
-                # Generate answer
-                result = answer_gen.generate_answer(
-                    query=query,
-                    top_k=top_k,
-                    include_sources=show_sources
-                )
+                # Generate answer using cached function
+                # Note: We pass the answer_gen instance, but it's excluded from hashing
+                # thanks to the _ prefix in the function argument name.
+                result = get_answer_cached(answer_gen, query, top_k)
+
+                # If user wants sources, append them manually
+                # This allows us to cache the expensive generation step regardless of this setting
+                display_answer = result['answer']
+                if show_sources and result.get('retrieved_chunks'):
+                    sources_text = PromptTemplates.format_source_references(result['retrieved_chunks'])
+                    display_answer = f"{display_answer}{sources_text}"
                 
                 # Display answer
                 st.markdown("---")
                 st.markdown("### ✅ Answer")
-                st.markdown(result['answer'])
+                st.markdown(display_answer)
                 
                 # Display retrieved chunks (debug mode)
                 if show_retrieved_chunks and result['retrieved_chunks']:
