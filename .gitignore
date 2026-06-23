@@ -27,3 +27,7 @@ logs/*.log
 *.swo
 *~
 .DS_Store
+.coverage
+htmlcov/
+tests/pytest_results.json
+tests/test_results.json

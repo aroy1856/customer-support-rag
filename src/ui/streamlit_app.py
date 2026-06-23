@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.generation.answer_generator import AnswerGenerator
 from src.utils.config import Config
+from src.utils.logger import interaction_logger
 
 # Page configuration
 st.set_page_config(
@@ -76,6 +77,17 @@ def initialize_answer_generator():
         return None
 
 
+@st.cache_data(show_spinner=False)
+def generate_answer_cached(_answer_gen, query, top_k, include_sources):
+    """Generate answer with caching to improve performance."""
+    return _answer_gen.generate_answer(
+        query=query,
+        top_k=top_k,
+        include_sources=include_sources,
+        log_interaction=False  # Avoid duplicate logging inside cached function
+    )
+
+
 def main():
     """Main Streamlit application."""
     
@@ -117,6 +129,7 @@ def main():
                         st.info("Please refresh the page to use the new vector store.")
                         # Clear cache to force reload
                         st.cache_resource.clear()
+                        st.cache_data.clear()
                     except Exception as e:
                         st.error(f"❌ Error rebuilding vector store: {e}")
         
@@ -216,13 +229,26 @@ def main():
     if submit_button and query.strip():
         with st.spinner("🤔 Searching our policy documents and generating answer..."):
             try:
-                # Generate answer
-                result = answer_gen.generate_answer(
+                # Generate answer (cached)
+                result = generate_answer_cached(
+                    _answer_gen=answer_gen,
                     query=query,
                     top_k=top_k,
                     include_sources=show_sources
                 )
                 
+                # Log interaction explicitly (so it happens even on cache hits)
+                if result:
+                    interaction_logger.log_interaction(
+                        query=query,
+                        retrieved_chunks=result.get('retrieved_chunks', []),
+                        generated_response=result.get('answer', ''),
+                        metadata={
+                            'model': answer_gen.llm_model,
+                            'top_k': top_k
+                        }
+                    )
+
                 # Display answer
                 st.markdown("---")
                 st.markdown("### ✅ Answer")
